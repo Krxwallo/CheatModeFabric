@@ -11,6 +11,7 @@
     "ChatMixin",
     "ChatScreenMixin",
     "ClientPlayerMixin",
+    "CreativeInventoryScreenMixin",
     "HandledScreenAccessor",
     "InteractionManagerMixin",
     "LivingEntityMixin",

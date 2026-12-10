@@ -4,30 +4,45 @@ import io.github.krxwallo.cheatmode.*
 import io.github.krxwallo.cheatmode.extensions.addDrawableChild
 import io.github.krxwallo.cheatmode.mixins.HandledScreenAccessor
 import io.github.krxwallo.cheatmode.widget.ItemButton
-import net.minecraft.client.gui.components.AbstractWidget
+import net.minecraft.client.gui.Gui
+import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.level.GameType
 
 object ScreenHooks {
-    var button: AbstractWidget? = null
+    // Minecraft 26.2 moved the active screen from Minecraft to Gui.
+    private val guiScreenGetter = Gui::class.java.methods.firstOrNull { it.name == "screen" && it.parameterCount == 0 }
+    private val guiScreenSetter = guiScreenGetter?.let { Gui::class.java.getMethod("setScreen", Screen::class.java) }
+
+    private fun currentScreen(): Screen? =
+        if (guiScreenGetter == null) mc.screen else guiScreenGetter.invoke(mc.gui) as Screen?
+
+    private fun setScreen(screen: Screen) {
+        if (guiScreenSetter == null) mc.setScreen(screen) else guiScreenSetter.invoke(mc.gui, screen)
+    }
 
     fun onScreenInit(screen: Screen) {
         if (screen is InventoryScreen) {
             if (ConfigManager.client.instantCreativeInventory) creative()
             else {
                 val handledScreen = screen as HandledScreenAccessor
-                button = ItemButton(handledScreen.leftPos + 77, handledScreen.topPos + 30) {
+                val button = ItemButton(handledScreen.leftPos + 77, handledScreen.topPos + 30) {
                     creative()
                 }
-                screen.addDrawableChild(button!!)
+                screen.addDrawableChild(button)
+                // The overlay needs to receive clicks before the inventory widgets beneath it.
+                @Suppress("UNCHECKED_CAST")
+                val children = screen.children() as MutableList<GuiEventListener>
+                children.remove(button)
+                children.addFirst(button)
             }
         }
     }
 
-    fun onScreenClose(screen: Screen) {
-        if (screen is CreativeModeInventoryScreen && Manager.screenOpen) {
+    fun onCreativeScreenRemoved() {
+        if (Manager.screenOpen) {
             restorePreviousGameMode()
         }
     }
@@ -37,13 +52,13 @@ object ScreenHooks {
         Manager.pendingCreativeScreen = false
 
         val player = mc.player
-        if (player == null || mc.gui.screen() !is InventoryScreen) {
+        if (player == null || currentScreen() !is InventoryScreen) {
             restorePreviousGameMode()
             return
         }
 
         Manager.screenOpen = true
-        mc.gui.setScreen(CreativeModeInventoryScreen(
+        setScreen(CreativeModeInventoryScreen(
             player,
             player.connection.enabledFeatures(),
             mc.options.operatorItemsTab().get()
@@ -71,7 +86,7 @@ object ScreenHooks {
         if (currentMode.isCreative) return
 
         Manager.previousGameMode = currentMode
-        Manager.pendingCreativeScreen = mc.gui.screen() is InventoryScreen
+        Manager.pendingCreativeScreen = currentScreen() is InventoryScreen
         Manager.temporaryCreative = true
 
         if (isSingleplayer) {

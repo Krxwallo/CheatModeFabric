@@ -17,16 +17,6 @@ public class ScreenMixin {
         ScreenHooks.INSTANCE.onScreenInit((Screen) (Object) this);
     }
 
-    @Inject(at = @At("TAIL"), method = "onClose()V")
-    public void close(CallbackInfo ci) {
-        ScreenHooks.INSTANCE.onScreenClose((Screen) (Object) this);
-    }
-
-    @Inject(at = @At("TAIL"), method = "removed()V")
-    public void removed(CallbackInfo ci) {
-        ScreenHooks.INSTANCE.onScreenClose((Screen) (Object) this);
-    }
-
     @WrapWithCondition(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;changeFocus(Lnet/minecraft/client/gui/ComponentPath;)V"), method = "keyPressed")
     private boolean switchFocus(Screen instance, ComponentPath componentPath) {
         // Fix arrow keys not working correctly in chat screen

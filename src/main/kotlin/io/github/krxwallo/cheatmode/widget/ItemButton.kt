@@ -23,6 +23,11 @@ class ItemButton(x: Int, y: Int, private val action: () -> Unit) :
     }
 
     override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        extractContents(graphics)
+    }
+
+    // Minecraft 26.4 calls the overload that takes only the extractor.
+    protected fun extractContents(graphics: GuiGraphicsExtractor) {
         graphics.item(icon, x, y)
     }
 
